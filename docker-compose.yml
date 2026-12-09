@@ -1,0 +1,24 @@
+services:
+  kindle-reader:
+    build: .
+    container_name: kindle-reader
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      TZ: America/New_York
+      # Talk to FreshRSS directly over the shared "proxy" network (no TLS hop through Traefik).
+      FRESHRSS_API_URL: http://freshrss/api/greader.php
+    networks: [proxy]
+    labels:
+      - traefik.enable=true
+      # GUESS: change the hostname to whatever subdomain you want for the Kindle.
+      - traefik.http.routers.kindle.rule=Host(`k.swiftlyunhinged.com`)
+      - traefik.http.routers.kindle.entrypoints=websecure
+      - traefik.http.routers.kindle.tls.certresolver=le
+      - traefik.http.services.kindle.loadbalancer.server.port=8080
+    logging:
+      options:
+        max-size: 10m
+networks:
+  proxy:
+    external: true
